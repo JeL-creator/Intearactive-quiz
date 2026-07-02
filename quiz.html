@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Quiz - Pagpili ng Karera</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background-color: #f5f5f5;
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        
+        .container {
+            background-color: white;
+            max-width: 900px;
+            width: 100%;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        
+        .header h1 {
+            font-size: 32px;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 18px;
+            color: #666;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background-color: #ddd;
+            border-radius: 4px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background-color: #4CAF50;
+            transition: width 0.3s ease;
+        }
+        
+        .question-container {
+            display: none;
+        }
+        
+        .question-container.active {
+            display: block;
+            animation: fadeIn 0.3s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .question-number {
+            font-size: 20px;
+            color: #999;
+            margin-bottom: 15px;
+        }
+        
+        .question-text {
+            font-size: 28px;
+            color: #333;
+            margin-bottom: 30px;
+            line-height: 1.4;
+            font-weight: 500;
+        }
+        
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        
+        .option {
+            display: flex;
+            align-items: center;
+            padding: 18px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background-color: #fafafa;
+        }
+        
+        .option:hover {
+            border-color: #4CAF50;
+            background-color: #f0f8f0;
+        }
+        
+        .option input[type="radio"] {
+            margin-right: 15px;
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+        
+        .option label {
+            cursor: pointer;
+            font-size: 20px;
+            flex: 1;
+        }
+        
+        .option.selected {
+            border-color: #4CAF50;
+            background-color: #e8f5e9;
+        }
+        
+        .option.correct {
+            border-color: #4CAF50;
+            background-color: #c8e6c9;
+        }
+        
+        .option.incorrect {
+            border-color: #f44336;
+            background-color: #ffcdd2;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 15px;
+            justify-content: space-between;
+            margin-top: 30px;
+        }
+        
+        button {
+            padding: 12px 30px;
+            font-size: 18px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .btn-prev {
+            background-color: #999;
+            color: white;
+        }
+        
+        .btn-prev:hover:not(:disabled) {
+            background-color: #666;
+        }
+        
+        .btn-next {
+            background-color: #4CAF50;
+            color: white;
+        }
+        
+        .btn-next:hover:not(:disabled) {
+            background-color: #45a049;
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .results-container {
+            display: none;
+            text-align: center;
+        }
+        
+        .results-container.active {
+            display: block;
+        }
+        
+        .results-score {
+            font-size: 48px;
+            color: #4CAF50;
+            margin: 30px 0;
+            font-weight: bold;
+        }
+        
+        .results-message {
+            font-size: 24px;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        
+        .results-details {
+            background-color: #f5f5f5;
+            padding: 20px;
+            border-radius: 6px;
+            margin-bottom: 30px;
+            text-align: left;
+        }
+        
+        .result-item {
+            padding: 10px 0;
+            border-bottom: 1px solid #ddd;
+            font-size: 16px;
+        }
+        
+        .result-item:last-child {
+            border-bottom: none;
+        }
+        
+        .result-item.correct {
+            color: #4CAF50;
+        }
+        
+        .result-item.incorrect {
+            color: #f44336;
+        }
+        
+        .btn-restart {
+            background-color: #4CAF50;
+            color: white;
+            padding: 15px 40px;
+            font-size: 20px;
+        }
+        
+        .btn-restart:hover {
+            background-color: #45a049;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Interactive Quiz</h1>
+            <p>Pagpili ng Karera at Pagkilala sa Sarili</p>
+        </div>
+        
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+        
+        <div id="quizContainer"></div>
+        
+        <div class="results-container" id="resultsContainer">
+            <h2 style="font-size: 32px; margin-bottom: 20px;">Quiz Completed!</h2>
+            <div class="results-score" id="scoreDisplay"></div>
+            <div class="results-message" id="messageDisplay"></div>
+            <div class="results-details" id="detailsDisplay"></div>
+            <button class="btn-restart" onclick="location.reload()">Magsimula Ulit</button>
+        </div>
+        
+        <div class="button-group" id="buttonGroup">
+            <button class="btn-prev" id="prevBtn" onclick="previousQuestion()" disabled>← Nakaraang</button>
+            <button class="btn-next" id="nextBtn" onclick="nextQuestion()">Susunod →</button>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            {
+                question: "1. Ano ang tumutukoy sa pagkilala sa sariling kakayahan at kahinaan?",
+                options: ["Pakikipagkapwa", "Kamalayan sa sarili", "Pagiging matapang", "Pakikisama"],
+                correct: 1
+            },
+            {
+                question: "2. Bakit mahalagang makilala ang sarili?",
+                options: ["Para sumikat", "Para gayahin ang iba", "Para makagawa ng tamang desisyon", "Para maging popular"],
+                correct: 2
+            },
+            {
+                question: "3. Alin sa sumusunod ang halimbawa ng pagpapahalaga?",
+                options: ["Katapatan", "Paglalaro", "Panonood", "Pagtulog"],
+                correct: 0
+            },
+            {
+                question: "4. Ano ang maaaring makatulong sa pagpili ng tamang karera?",
+                options: ["Uso sa kaibigan", "Sariling kakayahan at interes", "Hula lamang", "Sapilitang desisyon"],
+                correct: 1
+            },
+            {
+                question: "5. Ano ang ipinapakita ng paggawa ng self-assessment profile?",
+                options: ["Pagiging tamad", "Pagkilala sa sarili", "Pag-iwas sa gawain", "Pangongopya"],
+                correct: 1
+            },
+            {
+                question: "6. Ano ang kahalagahan ng matalinong pagpapasya?",
+                options: ["Nakapagpapasikat sa tao", "Nakatutulong sa maayos na kinabukasan", "Nagbibigay ng maraming laro", "Nakapagpapahaba ng oras ng pahinga"],
+                correct: 1
+            },
+            {
+                question: "7. Alin sa sumusunod ang dapat isaalang-alang sa pagpili ng karera?",
+                options: ["Uso sa social media", "Sariling kakayahan at interes", "Desisyon ng barkada", "Hula lamang"],
+                correct: 1
+            },
+            {
+                question: "8. Ano ang maaaring maging bunga ng maling pagpapasya?",
+                options: ["Tagumpay agad", "Maayos na plano", "Suliranin at pagsisisi", "Pagiging sikat"],
+                correct: 2
+            },
+            {
+                question: "9. Bakit mahalagang magkaroon ng pangarap sa buhay?",
+                options: ["Para makaiwas sa gawain", "Para magkaroon ng direksyon sa buhay", "Para sumunod sa iba", "Para makapaglaro lagi"],
+                correct: 1
+            },
+            {
+                question: "10. Ano ang ipinapakita ng paggawa ng 'Dream Tree Organizer'?",
+                options: ["Pagiging malikhain lamang", "Pagpapakita ng pangarap at plano sa buhay", "Pag-iwas sa desisyon", "Pangongopya ng ideya"],
+                correct: 1
+            },
+            {
+                question: "11. Alin sa sumusunod ang halimbawa ng salik sa pagpili ng karera?",
+                options: ["Panonood ng TV", "Hilig at kakayahan", "Pagtulog nang matagal", "Paglalaro buong araw"],
+                correct: 1
+            },
+            {
+                question: "12. Bakit mahalagang isaalang-alang ang sariling talento?",
+                options: ["Para sumikat", "Para makasunod sa uso", "Para maging angkop ang pipiliing karera", "Para mapilitan ang sarili"],
+                correct: 2
+            },
+            {
+                question: "13. Ano ang maaaring makaapekto sa pagpili ng kurso o trabaho?",
+                options: ["Katayuang pinansyal", "Hilig", "Kasanayan", "Lahat ng nabanggit"],
+                correct: 3
+            },
+            {
+                question: "14. Ano ang maaaring mangyari kung hindi tama ang pagpili ng karera?",
+                options: ["Magiging masaya lagi", "Maaaring mawalan ng motibasyon", "Magiging sikat agad", "Walang epekto"],
+                correct: 1
+            },
+            {
+                question: "15. Ano ang ipinapakita ng paggawa ng Career Factors Map?",
+                options: ["Pagkilala sa mga salik sa pagpili ng karera", "Pag-iwas sa responsibilidad", "Pangongopya ng ideya", "Paglalaro lamang"],
+                correct: 0
+            },
+            {
+                question: "16. Ano ang tumutukoy sa likas na kakayahan ng isang tao?",
+                options: ["Hilig", "Talento", "Pagpapahalaga", "Pangarap"],
+                correct: 1
+            },
+            {
+                question: "17. Bakit mahalagang isaalang-alang ang sariling hilig sa pagpili ng karera?",
+                options: ["Para sumunod sa uso", "Para maging masaya at motivated sa trabaho", "Para mapilitan ang sarili", "Para sumikat agad"],
+                correct: 1
+            },
+            {
+                question: "18. Ano ang maaaring mangyari kung hindi naaayon sa kakayahan ang napiling karera?",
+                options: ["Magiging madali lahat", "Maaaring mawalan ng interes at motibasyon", "Walang epekto", "Mas magiging sikat"],
+                correct: 1
+            },
+            {
+                question: "19. Ano ang ipinapakita ng talent inventory?",
+                options: ["Pagkilala sa sariling kakayahan at interes", "Pag-iwas sa responsibilidad", "Pangongopya ng ideya", "Paglalaro lamang"],
+                correct: 0
+            },
+            {
+                question: "20. Ano ang kahalagahan ng kasanayan sa pagpili ng karera?",
+                options: ["Nagbibigay ito ng direksyon at kahandaan sa trabaho", "Wala itong epekto", "Nakapagpapahaba lamang ng oras", "Nagbibigay ng problema"],
+                correct: 0
+            }
+        ];
+
+        let currentQuestion = 0;
+        let userAnswers = new Array(quizData.length).fill(null);
+
+        function initQuiz() {
+            const container = document.getElementById('quizContainer');
+            quizData.forEach((q, index) => {
+                const questionDiv = document.createElement('div');
+                questionDiv.className = 'question-container';
+                if (index === 0) questionDiv.classList.add('active');
+                
+                let optionsHTML = '';
+                q.options.forEach((option, optionIndex) => {
+                    const optionLetter = String.fromCharCode(97 + optionIndex);
+                    optionsHTML += `
+                        <div class="option">
+                            <input type="radio" id="option${index}_${optionIndex}" name="question${index}" value="${optionIndex}" onchange="handleAnswerSelect(${index}, ${optionIndex})">
+                            <label for="option${index}_${optionIndex}"><strong>${optionLetter}.</strong> ${option}</label>
+                        </div>
+                    `;
+                });
+                
+                questionDiv.innerHTML = `
+                    <div class="question-number">Question ${index + 1} of ${quizData.length}</div>
+                    <div class="question-text">${q.question}</div>
+                    <div class="options">${optionsHTML}</div>
+                `;
+                
+                container.appendChild(questionDiv);
+            });
+            updateUI();
+        }
+
+        function handleAnswerSelect(questionIndex, optionIndex) {
+            userAnswers[questionIndex] = optionIndex;
+            const optionElements = document.querySelectorAll(`input[name="question${questionIndex}"]`);
+            optionElements.forEach((opt, idx) => {
+                const optionDiv = opt.parentElement;
+                if (idx === optionIndex) {
+                    optionDiv.classList.add('selected');
+                } else {
+                    optionDiv.classList.remove('selected');
+                }
+            });
+        }
+
+        function nextQuestion() {
+            if (currentQuestion < quizData.length - 1) {
+                currentQuestion++;
+                updateUI();
+            } else {
+                showResults();
+            }
+        }
+
+        function previousQuestion() {
+            if (currentQuestion > 0) {
+                currentQuestion--;
+                updateUI();
+            }
+        }
+
+        function updateUI() {
+            const containers = document.querySelectorAll('.question-container');
+            containers.forEach((container, index) => {
+                container.classList.toggle('active', index === currentQuestion);
+            });
+
+            const progress = ((currentQuestion + 1) / quizData.length) * 100;
+            document.getElementById('progressFill').style.width = progress + '%';
+
+            document.getElementById('prevBtn').disabled = currentQuestion === 0;
+            document.getElementById('nextBtn').textContent = currentQuestion === quizData.length - 1 ? 'Tapusin ✓' : 'Susunod →';
+
+            // Restore selected answer if exists
+            if (userAnswers[currentQuestion] !== null) {
+                const selectedInput = document.querySelector(`input[name="question${currentQuestion}"][value="${userAnswers[currentQuestion]}"]`);
+                if (selectedInput) {
+                    selectedInput.checked = true;
+                    selectedInput.parentElement.classList.add('selected');
+                }
+            }
+        }
+
+        function showResults() {
+            document.getElementById('quizContainer').style.display = 'none';
+            document.getElementById('buttonGroup').style.display = 'none';
+            document.getElementById('resultsContainer').classList.add('active');
+
+            let correctCount = 0;
+            let detailsHTML = '';
+
+            userAnswers.forEach((answer, index) => {
+                const isCorrect = answer === quizData[index].correct;
+                if (isCorrect) correctCount++;
+
+                const userAnswerText = answer !== null ? quizData[index].options[answer] : 'No answer';
+                const correctAnswerText = quizData[index].options[quizData[index].correct];
+
+                detailsHTML += `
+                    <div class="result-item ${isCorrect ? 'correct' : 'incorrect'}">
+                        <strong>Question ${index + 1}:</strong> ${isCorrect ? '✓ Tama' : '✗ Mali'}<br>
+                        Your answer: ${userAnswerText}<br>
+                        ${!isCorrect ? `Correct answer: ${correctAnswerText}` : ''}
+                    </div>
+                `;
+            });
+
+            const percentage = (correctCount / quizData.length) * 100;
+            document.getElementById('scoreDisplay').textContent = `${correctCount}/${quizData.length}`;
+            
+            let message = '';
+            if (percentage === 100) {
+                message = 'Perfect Score! Perpekto! 🎉';
+            } else if (percentage >= 80) {
+                message = 'Excellent! Napakaganda! 🌟';
+            } else if (percentage >= 60) {
+                message = 'Good Job! Maganda! 👍';
+            } else if (percentage >= 40) {
+                message = 'You can do better! Kaya mo pa! 💪';
+            } else {
+                message = 'Keep trying! Subukan muli! 📚';
+            }
+            
+            document.getElementById('messageDisplay').textContent = message;
+            document.getElementById('detailsDisplay').innerHTML = detailsHTML;
+        }
+
+        // Initialize quiz on page load
+        window.addEventListener('DOMContentLoaded', initQuiz);
+    </script>
+</body>
+</html>
